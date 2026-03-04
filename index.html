@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio de Linguagens - Prof. Leandro Liberato</title>
+    <style>
+        :root { --primary: #004a8d; --secondary: #28a745; --error: #dc3545; --bg: #f4f7f6; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: var(--bg); margin: 0; padding: 15px; }
+        .container { max-width: 800px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
+        header { text-align: center; border-bottom: 2px solid var(--primary); margin-bottom: 20px; padding-bottom: 10px; }
+        .status-bar { display: flex; justify-content: space-between; font-size: 0.9rem; color: #666; margin-bottom: 15px; }
+        .question-box { font-size: 1.1rem; line-height: 1.5; color: #333; margin-bottom: 20px; }
+        .options { display: grid; gap: 12px; }
+        .option { padding: 15px; border: 2px solid #ddd; border-radius: 8px; background: #fff; cursor: pointer; transition: 0.2s; text-align: left; font-size: 1rem; }
+        .option:hover:not(:disabled) { border-color: var(--primary); background: #f0f7ff; }
+        .correct { background: var(--secondary) !important; color: white; border-color: var(--secondary) !important; }
+        .wrong { background: var(--error) !important; color: white; border-color: var(--error) !important; }
+        #feedback { margin-top: 20px; padding: 15px; border-radius: 8px; display: none; font-weight: 500; }
+        #next-btn { display: none; margin: 20px auto 0; padding: 12px 30px; background: var(--primary); color: white; border: none; border-radius: 25px; cursor: pointer; font-size: 1rem; font-weight: bold; }
+        .score-screen { text-align: center; display: none; }
+        .highlight { color: var(--primary); font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1 style="margin: 0; color: var(--primary);">Arena de Linguagens</h1>
+        <p style="margin: 5px 0;">Treinamento Pré-Enem & Vestibulares | Prof. Leandro Liberato</p>
+    </header>
+
+    <div id="quiz-area">
+        <div class="status-bar">
+            <span id="q-number">Questão 1 de 20</span>
+            <span id="q-score">Acertos: 0</span>
+        </div>
+        <div class="question-box" id="question-text"></div>
+        <div class="options" id="options-container"></div>
+        <div id="feedback"></div>
+        <button id="next-btn">Próxima Questão →</button>
+    </div>
+
+    <div id="result-area" class="score-screen">
+        <h2>🎉 Desafio Concluído!</h2>
+        <p style="font-size: 1.5rem;">Você acertou <span id="final-score" class="highlight">0</span> de 20 questões.</p>
+        <p id="performance-msg"></p>
+        <button onclick="location.reload()" style="padding: 10px 20px; cursor: pointer;">Tentar Novamente</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        { q: "(ENEM) No texto publicitário, a estratégia para convencer o interlocutor baseia-se no uso de verbos no imperativo. Qual função da linguagem predomina?", options: ["Metalinguística", "Apelativa ou Conativa", "Fática", "Referencial"], correct: 1, comment: "Correto! A função apelativa foca no receptor, buscando influenciar seu comportamento." },
+        { q: "(FUVEST) A ironia é uma figura de linguagem que consiste em:", options: ["Atribuir características humanas a seres inanimados.", "Dizer o contrário do que se quer dar a entender.", "Repetir sons consonantais.", "Exagerar uma ideia para dar ênfase."], correct: 1, comment: "Exato. A ironia depende do contexto para que o sentido oposto seja percebido." },
+        { q: "(ENEM) O termo 'Variação Linguística' refere-se ao fato de que a língua:", options: ["É imutável e deve seguir apenas a gramática normativa.", "Muda de acordo com a região, classe social e contexto.", "Só deve ser usada em sua forma culta na escola.", "É falada da mesma forma em todos os países lusófonos."], correct: 1, comment: "Perfeito! A língua é viva e se adapta às condições sociais e geográficas." },
+        { q: "(UNICAMP) Em um texto argumentativo, a tese é:", options: ["O resumo dos fatos apresentados.", "A opinião ou ponto de vista defendido pelo autor.", "Uma pergunta sem resposta.", "A citação de uma autoridade no assunto."], correct: 1, comment: "Isso mesmo. A tese é o núcleo da argumentação." },
+        { q: "(ENEM) A intertextualidade ocorre quando:", options: ["Um texto cita ou faz referência a outro texto preexistente.", "O texto possui muitos erros de digitação.", "O autor escreve um texto sem parágrafos.", "O leitor não consegue entender o tema central."], correct: 0, comment: "Correto! É o diálogo entre textos." },
+        { q: "(UERJ) Na frase 'A cidade amanheceu sorrindo', temos qual figura de linguagem?", options: ["Metonímia", "Personificação (Prosopopeia)", "Eufemismo", "Antítese"], correct: 1, comment: "Sim! Atribuiu-se uma ação humana (sorrir) a um ser inanimado (cidade)." },
+        { q: "(ENEM) O gênero 'Artigo de Opinião' pertence à esfera:", options: ["Literária", "Jornalística", "Científica", "Religiosa"], correct: 1, comment: "Exato. É um texto jornalístico focado na defesa de um ponto de vista." },
+        { q: "(UNESP) O que caracteriza a linguagem coloquial?", options: ["Uso rigoroso da norma padrão.", "Espontaneidade e uso em contextos informais.", "Presença constante de termos técnicos.", "Uso exclusivo em documentos oficiais."], correct: 1, comment: "Correto! É a linguagem do dia a dia." },
+        { q: "(ENEM) A coesão textual é garantida pelo uso de:", options: ["Apenas pontos finais.", "Conectivos (conjunções, pronomes, advérbios).", "Letras maiúsculas em todas as palavras.", "Muitos adjetivos qualificativos."], correct: 1, comment: "Certinho! Os conectivos amarram as ideias do texto." },
+        { q: "(ITA) A denotação é o uso da palavra em seu sentido:", options: ["Figurado e criativo.", "Literal e dicionarizado.", "Engraçado e irônico.", "Subjetivo e emocional."], correct: 1, comment: "Isso! D de Denotação, D de Dicionário." },
+        { q: "(ENEM) O gênero 'E-mail' substituiu a carta em muitos contextos. Essa mudança é de ordem:", options: ["Apenas gramatical.", "Tecnológica e social.", "Literária.", "Arcaica."], correct: 1, comment: "Correto. As tecnologias alteram as formas de interação social." },
+        { q: "(FUVEST) A 'Metalinguagem' é a função da linguagem em que:", options: ["O foco está no canal de comunicação.", "O código explica o próprio código (ex: texto que fala de texto).", "O foco está na expressão dos sentimentos do autor.", "O objetivo é apenas transmitir uma informação direta."], correct: 1, comment: "Perfeito! Como um poema que fala sobre o ato de escrever poesia." },
+        { q: "(ENEM) O preconceito linguístico atinge geralmente pessoas que:", options: ["Falam inglês fluentemente.", "Usam variedades linguísticas desprestigiadas socialmente.", "Escrevem livros de gramática.", "Seguem estritamente a norma culta."], correct: 1, comment: "Correto. É uma forma de discriminação social através da fala." },
+        { q: "(UNICAMP) O 'Eufemismo' serve para:", options: ["Exagerar uma dor.", "Suavizar uma expressão desagradável ou chocante.", "Criticar alguém de forma direta.", "Dar nomes novos a objetos antigos."], correct: 1, comment: "Exato. 'Faltar com a verdade' em vez de 'mentir'." },
+        { q: "(ENEM) Um texto dissertativo-argumentativo deve conter:", options: ["Apenas narração de fatos.", "Introdução, desenvolvimento e conclusão.", "Rimas e métrica.", "Diálogos entre personagens fictícios."], correct: 1, comment: "Correto! Essa é a estrutura clássica exigida no Enem." },
+        { q: "(PUC) A 'Antítese' consiste na:", options: ["Repetição de palavras no início dos versos.", "Aproximação de termos com sentidos opostos.", "Omissão de termos facilmente subentendidos.", "Substituição de uma parte pelo todo."], correct: 1, comment: "Isso! Exemplo: O ódio e o amor caminham juntos." },
+        { q: "(ENEM) O uso de gírias é um exemplo de variação:", options: ["Diastrática (Social/Grupo).", "Diatópica (Regional).", "Diafásica (Contexto/Registro).", "Histórica."], correct: 0, comment: "Correto! Gírias definem grupos sociais ou de idade." },
+        { q: "(MACKENZIE) O sentido conotativo é marcado pela:", options: ["Objetividade.", "Plurissignificação e subjetividade.", "Exatidão científica.", "Ausência de metáforas."], correct: 1, comment: "Perfeito. É o sentido 'figurado'." },
+        { q: "(ENEM) A função Referencial da linguagem tem como objetivo:", options: ["Emocionar o leitor.", "Informar de forma direta e objetiva.", "Testar o canal de comunicação.", "Chamar a atenção para a estética do texto."], correct: 1, comment: "Correto. É a linguagem das notícias e manuais." },
+        { q: "(UFRGS) O que é um 'Híperbato'?", options: ["Uma comparação implícita.", "A inversão da ordem direta dos termos na frase.", "A repetição de uma mesma ideia com palavras diferentes.", "A imitação de sons da natureza."], correct: 1, comment: "Exato! 'Ouviram do Ipiranga as margens plácidas' é o exemplo clássico." }
+    ];
+
+    let currentQuestion = 0;
+    let score = 0;
+
+    function loadQuestion() {
+        const q = questions[currentQuestion];
+        document.getElementById("q-number").innerText = `Questão ${currentQuestion + 1} de ${questions.length}`;
+        document.getElementById("question-text").innerText = q.q;
+        const container = document.getElementById("options-container");
+        container.innerHTML = "";
+        document.getElementById("feedback").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+
+        q.options.forEach((opt, i) => {
+            const btn = document.createElement("button");
+            btn.innerText = opt;
+            btn.classList.add("option");
+            btn.onclick = () => checkAnswer(i);
+            container.appendChild(btn);
+        });
+    }
+
+    function checkAnswer(idx) {
+        const btns = document.querySelectorAll(".option");
+        btns.forEach(b => b.disabled = true);
+        const correctIdx = questions[currentQuestion].correct;
+        const feedback = document.getElementById("feedback");
+
+        if(idx === correctIdx) {
+            btns[idx].classList.add("correct");
+            feedback.innerHTML = "🎯 " + questions[currentQuestion].comment;
+            feedback.style.background = "#d4edda";
+            feedback.style.color = "#155724";
+            score++;
+        } else {
+            btns[idx].classList.add("wrong");
+            btns[correctIdx].classList.add("correct");
+            feedback.innerHTML = "💡 " + questions[currentQuestion].comment;
+            feedback.style.background = "#f8d7da";
+            feedback.style.color = "#721c24";
+        }
+        
+        document.getElementById("q-score").innerText = `Acertos: ${score}`;
+        feedback.style.display = "block";
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    document.getElementById("next-btn").onclick = () => {
+        currentQuestion++;
+        if(currentQuestion < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    };
+
+    function showResult() {
+        document.getElementById("quiz-area").style.display = "none";
+        document.getElementById("result-area").style.display = "block";
+        document.getElementById("final-score").innerText = score;
+        const msg = document.getElementById("performance-msg");
+        if(score >= 17) msg.innerText = "Excelente! Você está pronto para gabaritar o Enem!";
+        else if(score >= 12) msg.innerText = "Bom desempenho! Continue revisando os pontos fracos.";
+        else msg.innerText = "Precisa de mais estudo. Releia os conceitos de figuras e funções da linguagem.";
+    }
+
+    loadQuestion();
+</script>
+
+</body>
+</html>
